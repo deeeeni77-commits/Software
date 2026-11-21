@@ -1,25 +1,40 @@
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
+import { useMemo, useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { Activity, ArrowLeft, Bot, BrainCircuit, Check, ChevronDown, Clock3, Gauge, Layers3, Loader2, Orbit, ShieldCheck, Sparkles, Target, Zap } from "lucide-react";
+import { toast } from "sonner";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
+type FormState = { projectName: string; complexity: number; teamSize: number; repeatability: number; qualitySensitivity: number; deliveryPressure: number };
+const initial: FormState = { projectName: "پلتفرم پرداخت آریا", complexity: 4, teamSize: 3, repeatability: 5, qualitySensitivity: 5, deliveryPressure: 4 };
+const labels: Record<keyof Omit<FormState, "projectName">, string> = { complexity: "پیچیدگی محصول", teamSize: "ظرفیت تیم مهندسی", repeatability: "تکرارپذیری سناریوها", qualitySensitivity: "حساسیت کیفیت", deliveryPressure: "فشار زمان تحویل" };
+const hints: Record<string, string[]> = { complexity: ["ساده", "متوسط", "پیچیده"], teamSize: ["یک نفر", "تیم کوچک", "تیم بزرگ"], repeatability: ["اکتشافی", "ترکیبی", "رگرسیون سنگین"], qualitySensitivity: ["معمولی", "مهم", "بحرانی"], deliveryPressure: ["آرام", "متعادل", "فشرده"] };
+const fmt = (value: number) => new Intl.NumberFormat("fa-IR").format(value);
+
+function SliderField({ name, value, onChange }: { name: keyof Omit<FormState, "projectName">; value: number; onChange: (v: number) => void }) {
+  return <div className="field-block"><div className="field-head"><label>{labels[name]}</label><span className="value-pill">{fmt(value)} / ۵</span></div><input aria-label={labels[name]} type="range" min="1" max="5" value={value} onChange={e => onChange(Number(e.target.value))} /><div className="range-hints"><span>{hints[name][0]}</span><span>{hints[name][1]}</span><span>{hints[name][2]}</span></div></div>;
+}
+
+function ScoreCard({ icon: Icon, label, value, tone, detail }: { icon: typeof Gauge; label: string; value: number; tone: string; detail: string }) {
+  return <div className="score-card"><div className={`score-icon ${tone}`}><Icon size={18} /></div><div><div className="eyebrow">{label}</div><strong>{fmt(value)}<small>/۱۰۰</small></strong><p>{detail}</p></div></div>;
+}
+
 export default function Home() {
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
-
-  return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
-    </div>
-  );
+  const [form, setForm] = useState<FormState>(initial);
+  const [activeTab, setActiveTab] = useState<"lab" | "method">("lab");
+  const runAnalysis = trpc.analysis.run.useMutation({ onSuccess: () => { history.refetch(); toast.success("تحلیل مهندسی با موفقیت ثبت شد"); }, onError: e => toast.error(e.message || "اجرای تحلیل ناموفق بود") });
+  const history = trpc.analysis.history.useQuery();
+  const preview = useMemo(() => { const automation = Math.round(Math.min(92, Math.max(18, 24 + form.complexity * 6 + form.repeatability * 7 + form.deliveryPressure * 5 + form.teamSize * 2 - form.qualitySensitivity * 1.5))); return { automation, manual: 100 - automation }; }, [form]);
+  const set = (key: keyof FormState, value: string | number) => setForm(prev => ({ ...prev, [key]: value }));
+  const submit = (e: React.FormEvent) => { e.preventDefault(); runAnalysis.mutate(form); };
+  const latest = history.data?.[0];
+  return <div className="app-shell" dir="rtl">
+    <div className="ambient ambient-one" /><div className="ambient ambient-two" />
+    <header className="topbar"><div className="brand"><div className="brand-mark"><Activity size={19} /></div><div><strong>TEST<span>PULSE</span></strong><small>مهندسی کیفیت با سیگنال‌های واقعی</small></div></div><div className="top-actions"><div className="status"><i /> موتور تحلیل آنلاین</div><button className="icon-btn" aria-label="اعلان‌ها"><Orbit size={18} /></button><div className="avatar">TP</div></div></header>
+    <main className="workspace">
+      <section className="hero"><div className="hero-copy"><div className="kicker"><Sparkles size={14} /> AI ENGINEERING COPILOT <span>• نسخه دمو</span></div><h1>قبل از اجرای تست،<br /><em>مسیر درست</em> را روشن کن.</h1><p>TestPulse با تبدیل مشخصات پروژه به یک سیگنال مهندسی قابل توضیح، به شما می‌گوید کدام بخش‌ها را خودکار کنید و کجا قضاوت انسانی ارزش بیشتری دارد.</p><div className="hero-stats"><div><strong>۲۳</strong><span>معیار کیفیت</span></div><div><strong>۱۶</strong><span>شاخص تحویل</span></div><div><strong>ISO 25010</strong><span>چارچوب مرجع</span></div></div></div><div className="orb-wrap"><div className="orb-ring ring-a" /><div className="orb-ring ring-b" /><div className="orb-core"><BrainCircuit size={40} /><span>QX</span></div><div className="orb-label label-top">سیگنال کیفیت <b>۹۲</b></div><div className="orb-label label-bottom">تصمیم‌یار فعال <i /></div></div></section>
+      <nav className="tabs"><button className={activeTab === "lab" ? "active" : ""} onClick={() => setActiveTab("lab")}><Gauge size={16} /> آزمایشگاه تصمیم</button><button className={activeTab === "method" ? "active" : ""} onClick={() => setActiveTab("method")}><Layers3 size={16} /> روش‌شناسی</button></nav>
+      {activeTab === "method" ? <section className="method-panel"><div className="section-label">منطق پشت موتور</div><h2>یک توصیه مهندسی، نه یک گزارش آماری</h2><p>این دمو از یافته اصلی پژوهش استفاده می‌کند: اتوماسیون برای تست‌های تکرارشونده و رگرسیون، کیفیت و سرعت تحویل را بهبود می‌دهد؛ تست دستی برای تجربه کاربری و خطاهای پیچیده مکمل ضروری است. موتور با وزن‌دهی شفاف به پنج سیگنال پروژه، یک نقطه شروع عملی پیشنهاد می‌کند.</p><div className="method-grid"><div><ShieldCheck size={20} /><strong>قابل توضیح</strong><span>هر خروجی یک rationale انسانی‌خوان دارد.</span></div><div><Zap size={20} /><strong>اجرایی</strong><span>سهم پیشنهادی را به backlog تست تبدیل کنید.</span></div><div><Target size={20} /><strong>زمینه‌محور</strong><span>برای هر پروژه یک نسخه متفاوت می‌سازد.</span></div></div></section> : <div className="lab-grid"><section className="panel input-panel"><div className="panel-title"><div><div className="section-label">ورودی پروژه</div><h2>سیگنال‌های محیط مهندسی</h2></div><span className="step-badge">۰۱ / ۰۲</span></div><form onSubmit={submit}><label className="text-field"><span>نام پروژه</span><input value={form.projectName} onChange={e => set("projectName", e.target.value)} placeholder="مثلاً سوپراپلیکیشن آریا" /></label><div className="divider" />{(Object.keys(labels) as Array<keyof Omit<FormState, "projectName">>).map(key => <SliderField key={key} name={key} value={form[key]} onChange={v => set(key, v)} />)}<button className="primary-btn" type="submit" disabled={runAnalysis.isPending}>{runAnalysis.isPending ? <><Loader2 className="spin" size={17} /> در حال مدل‌سازی...</> : <>ساخت تحلیل مهندسی <ArrowLeft size={18} /></>}</button></form></section><section className="right-column"><div className="panel preview-panel"><div className="panel-title"><div><div className="section-label">پیش‌نمایش زنده</div><h2>نقشه ترکیب تست</h2></div><span className="live-dot"><i /> LIVE</span></div><div className="split-visual"><div className="donut" style={{ "--p": `${preview.automation}%` } as React.CSSProperties}><div><strong>{fmt(preview.automation)}٪</strong><span>خودکار</span></div></div><div className="legend"><div><i className="auto" /><span>تست خودکار</span><strong>{fmt(preview.automation)}٪</strong></div><div><i className="manual" /><span>تست دستی</span><strong>{fmt(preview.manual)}٪</strong></div><p>این فقط یک سیگنال اولیه است؛ تحلیل کامل، امتیاز کیفیت و سرعت را نیز محاسبه می‌کند.</p></div></div></div><div className="signal-strip"><div><Bot size={17} /><span>مدل آماده تحلیل</span><b>پروژه را پیکربندی کنید</b></div><div><Clock3 size={17} /><span>زمان پاسخ</span><b>&lt; ۱ ثانیه</b></div></div></section></div>}
+      {latest && <section className="results"><div className="results-head"><div><div className="section-label">آخرین خروجی موتور</div><h2>{latest.projectName} <span className="strategy-badge">{latest.strategy}</span></h2></div><div className="confidence"><span>اعتماد مدل</span><strong>{fmt(latest.confidence)}٪</strong><div><i style={{ width: `${latest.confidence}%` }} /></div></div></div><div className="score-grid"><ScoreCard icon={ShieldCheck} label="امتیاز کیفیت" value={latest.qualityScore} tone="violet" detail="پوشش و پایداری مورد انتظار" /><ScoreCard icon={Zap} label="امتیاز سرعت تحویل" value={latest.speedScore} tone="cyan" detail="توان کاهش چرخه رگرسیون" /><ScoreCard icon={Gauge} label="تعادل راهبرد" value={latest.balanceScore} tone="blue" detail="ترکیب کیفیت و زمان" /><div className="rationale"><span className="eyebrow">توضیح تصمیم</span><p>{latest.rationale}</p></div></div></section>}
+      <section className="history-section"><div className="section-label">ردپای تصمیم‌ها</div><div className="history-head"><h2>تحلیل‌های اخیر</h2><span>{fmt(history.data?.length ?? 0)} تحلیل ذخیره شده</span></div>{history.isLoading ? <div className="empty"><Loader2 className="spin" /> در حال دریافت تاریخچه...</div> : history.data?.length ? <div className="history-list">{history.data.slice(0, 4).map(item => <div className="history-row" key={item.id}><div className="history-project"><div className="mini-icon"><Activity size={15} /></div><div><strong>{item.projectName}</strong><span>{new Date(item.createdAt).toLocaleDateString("fa-IR")}</span></div></div><span className="history-tag">{item.strategy}</span><div className="history-metrics"><span>کیفیت <b>{fmt(item.qualityScore)}</b></span><span>سرعت <b>{fmt(item.speedScore)}</b></span></div><ArrowLeft size={16} /></div>)}</div> : <div className="empty"><Bot size={20} /> هنوز تحلیلی ثبت نشده؛ اولین سیگنال پروژه را بسازید.</div>}</section>
+    </main><footer><span>TESTPULSE / QUALITY INTELLIGENCE</span><span>طراحی شده برای تصمیم‌گیری مهندسی، نه حدس و گمان.</span></footer>
+  </div>;
 }

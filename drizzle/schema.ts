@@ -1,17 +1,7 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, float } from "drizzle-orm/mysql-core";
 
-/**
- * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
- */
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -22,7 +12,26 @@ export const users = mysqlTable("users", {
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 
+export const analyses = mysqlTable("analyses", {
+  id: int("id").autoincrement().primaryKey(),
+  projectName: varchar("projectName", { length: 160 }).notNull(),
+  complexity: int("complexity").notNull(),
+  teamSize: int("teamSize").notNull(),
+  repeatability: int("repeatability").notNull(),
+  qualitySensitivity: int("qualitySensitivity").notNull(),
+  deliveryPressure: int("deliveryPressure").notNull(),
+  qualityScore: float("qualityScore").notNull(),
+  speedScore: float("speedScore").notNull(),
+  balanceScore: float("balanceScore").notNull(),
+  automationShare: int("automationShare").notNull(),
+  manualShare: int("manualShare").notNull(),
+  strategy: varchar("strategy", { length: 80 }).notNull(),
+  confidence: int("confidence").notNull(),
+  rationale: text("rationale").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
-
-// TODO: Add your tables here
+export type Analysis = typeof analyses.$inferSelect;
+export type InsertAnalysis = typeof analyses.$inferInsert;
