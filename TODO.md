@@ -17,4 +17,4 @@
 ## تحویل
 - [x] سرویس Preview روی پورت ۳۰۰۰ اجرا و health/route manifest smoke test شد.
 - [x] کد به GitHub خصوصی `deeeeni77-commits/Software` متصل و روی `main` checkpoint شد.
-- [x] سرویس Render با deploy خودکار از `main` ساخته شد؛ deploy اولیه در زمان تحویل در حال build است.
+- [x] سرویس Render با deploy خودکار از `main` ساخته شد و endpoint عمومی `/api/health` با پاسخ ۲۰۰ تأیید شد.
